@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rivet Rust Onboarding Guide</title>
+  <style>
+    :root {
+      --primary: #6366f1;
+      --text: #1f2937;
+      --text-light: #6b7280;
+      --bg: #ffffff;
+      --code-bg: #f3f4f6;
+      --border: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.7;
+      color: var(--text);
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px;
+      background: var(--bg);
+    }
+
+    h1 {
+      font-size: 2.5em;
+      color: var(--primary);
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 10px;
+      margin-top: 0;
+    }
+
+    h2 {
+      font-size: 1.8em;
+      color: var(--text);
+      margin-top: 50px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.4em;
+      color: var(--text);
+      margin-top: 30px;
+    }
+
+    h4 {
+      font-size: 1.1em;
+      color: var(--text);
+      margin-top: 25px;
+    }
+
+    p {
+      margin: 15px 0;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code {
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.85em;
+      line-height: 1.5;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 0.95em;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 12px 15px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--code-bg);
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) {
+      background: #fafafa;
+    }
+
+    ul, ol {
+      padding-left: 25px;
+    }
+
+    li {
+      margin: 8px 0;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 40px 0;
+    }
+
+    strong {
+      color: #111827;
+    }
+
+    blockquote {
+      border-left: 4px solid var(--primary);
+      margin: 20px 0;
+      padding: 10px 20px;
+      background: #f8fafc;
+    }
+
+    /* Print styles */
+    @media print {
+      body {
+        padding: 0;
+        max-width: none;
+      }
+
+      h1 {
+        page-break-after: avoid;
+      }
+
+      h2, h3 {
+        page-break-after: avoid;
+      }
+
+      pre {
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      table {
+        page-break-inside: avoid;
+      }
+    }
+
+    /* Syntax highlighting approximation */
+    .language-rust .keyword,
+    .language-typescript .keyword {
+      color: #569cd6;
+    }
+  </style>
+</head>
+<body>
+<h1>Rivet Rust Onboarding Guide</h1>
+<p><strong>A comprehensive guide for new contributors coming from Zig/TypeScript backgrounds</strong></p>
+<hr>
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#what-is-rivet">What is Rivet?</a></li>
+<li><a href="#why-does-rivet-exist">Why Does Rivet Exist?</a></li>
+<li><a href="#architecture-overview">Architecture Overview</a></li>
+<li><a href="#key-concepts">Key Concepts</a></li>
+<li><a href="#rust-for-zigtypescript-developers">Rust for Zig/TypeScript Developers</a></li>
+<li><a href="#project-structure">Project Structure</a></li>
+<li><a href="#core-engine-packages">Core Engine Packages</a></li>
+<li><a href="#development-setup">Development Setup</a></li>
+<li><a href="#building-and-testing">Building and Testing</a></li>
+<li><a href="#code-style-and-conventions">Code Style and Conventions</a></li>
+<li><a href="#patterns-and-best-practices">Patterns and Best Practices</a></li>
+<li><a href="#contributing-workflow">Contributing Workflow</a></li>
+<li><a href="#key-file-locations">Key File Locations</a></li>
+<li><a href="#common-tasks">Common Tasks</a></li>
+<li><a href="#debugging-and-troubleshooting">Debugging and Troubleshooting</a></li>
+</ol>
+<hr>
+<h2 id="what-is-rivet">What is Rivet?</h2>
+<p>Rivet is an <strong>open-source platform for building stateful backends using Actors</strong>. Actors are long-lived processes that keep state in memory alongside compute, eliminating the need for database round-trips on every request.</p>
+<h3>The Core Idea</h3>
+<p>Think of each actor as a tiny server with its own memory. You can create millions of them (one per user, per document, per game session) and they scale automatically.</p>
+<pre><code>import { actor } from "rivetkit";
+
+export const chatRoom = actor({
+  // In-memory, persisted state
+  state: { messages: [] },
+
+  // Type-safe RPC
+  actions: {
+    sendMessage: (c, user, text) =&gt; {
+      // High performance writes - no database query!
+      c.state.messages.push({ user, text });
+
+      // Realtime built-in
+      c.broadcast("newMessage", { user, text });
+    },
+  },
+});</code></pre>
+<h3>Key Features</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Stateful Compute</strong></td>
+<td>State lives with compute for sub-millisecond reads/writes</td>
+</tr>
+<tr>
+<td><strong>Realtime Built-In</strong></td>
+<td>WebSocket events without extra infrastructure</td>
+</tr>
+<tr>
+<td><strong>Hibernation</strong></td>
+<td>Actors sleep when idle and wake instantly with zero cold starts</td>
+</tr>
+<tr>
+<td><strong>Infinitely Scalable</strong></td>
+<td>Auto-scale from zero to millions of actors</td>
+</tr>
+<tr>
+<td><strong>Fault Tolerant</strong></td>
+<td>Automatic failover with state integrity</td>
+</tr>
+<tr>
+<td><strong>Type-Safe</strong></td>
+<td>End-to-end TypeScript types from actor to client</td>
+</tr>
+<tr>
+<td><strong>Run Anywhere</strong></td>
+<td>Self-host or use Rivet Cloud</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="why-does-rivet-exist">Why Does Rivet Exist?</h2>
+<h3>The Problem with Traditional Architectures</h3>
+<p>Traditional backend architectures suffer from a fundamental bottleneck: <strong>every request requires a database query</strong>.</p>
+<pre><code>Traditional Flow:
+User Request → Server → Database Query → Server → Response
+                           ↑
+                    (Latency bottleneck)</code></pre>
+<p>This creates:</p>
+<ul>
+<li><strong>High latency</strong>: Network round-trips to databases add 1-10ms+ per request</li>
+<li><strong>Scaling complexity</strong>: Database connections become a bottleneck</li>
+<li><strong>State management pain</strong>: Caching layers add complexity and staleness issues</li>
+<li><strong>Realtime difficulty</strong>: Pub/sub systems add more infrastructure</li>
+</ul>
+<h3>Rivet's Solution</h3>
+<p>Rivet keeps state <strong>in-memory, collocated with compute</strong>:</p>
+<pre><code>Rivet Flow:
+User Request → Actor (state already in memory) → Response
+                           ↑
+                    (Sub-millisecond)</code></pre>
+<p><strong>Key insight</strong>: Each actor is like a mini-database + server combined. State is automatically persisted to durable storage in the background, but reads/writes happen directly in memory.</p>
+<h3>The Actor Model</h3>
+<p>Rivet implements the <strong>Actor Model</strong>, a proven pattern where:</p>
+<ul>
+<li>Each actor is an isolated unit with its own state</li>
+<li>Actors communicate via message passing (no shared memory)</li>
+<li>Actors can be distributed across machines transparently</li>
+<li>Failures are isolated (one actor crashing doesn't affect others)</li>
+</ul>
+<hr>
+<h2 id="architecture-overview">Architecture Overview</h2>
+<p>Rivet consists of two main components:</p>
+<h3>1. RivetKit (TypeScript)</h3>
+<p>The client/server library for building actors. Located in <code>/rivetkit-typescript/</code>.</p>
+<ul>
+<li>Works with any TypeScript/JavaScript runtime</li>
+<li>Can run standalone for development</li>
+<li>Connects to Rivet Engine for production scale</li>
+<li>Also available for Rust, Python, and Swift (experimental)</li>
+</ul>
+<h3>2. Rivet Engine (Rust)</h3>
+<p>The high-performance orchestration layer. Located in <code>/engine/</code>.</p>
+<p>This is where you'll be working. It handles:</p>
+<ul>
+<li>Actor lifecycle management</li>
+<li>State persistence</li>
+<li>Multi-region distribution</li>
+<li>Request routing</li>
+<li>Durable execution</li>
+</ul>
+<h3>How They Connect</h3>
+<pre><code>┌─────────────────────────────────────────────────────────────────┐
+│                        Rivet Engine (Rust)                       │
+│                                                                  │
+│  ┌──────────┐  ┌───────────┐  ┌────────┐  ┌─────────────────┐   │
+│  │  Guard   │  │  Pegboard │  │ Epoxy  │  │   UniversalDB   │   │
+│  │ (Proxy)  │  │  (Actor   │  │ (Multi-│  │   (Durable      │   │
+│  │          │  │   Mgmt)   │  │ Region)│  │    Storage)     │   │
+│  └────┬─────┘  └─────┬─────┘  └────┬───┘  └────────┬────────┘   │
+│       │              │             │                │            │
+│       └──────────────┴─────────────┴────────────────┘            │
+│                              │                                   │
+│                     ┌────────┴────────┐                          │
+│                     │    Gasoline     │                          │
+│                     │ (Durable Exec)  │                          │
+│                     └─────────────────┘                          │
+└──────────────────────────────────────────────────────────────────┘
+                               │
+                               │ Runner Protocol (BARE)
+                               │
+┌──────────────────────────────┴───────────────────────────────────┐
+│                    Runners (TypeScript/Node.js)                   │
+│                                                                   │
+│   ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐  │
+│   │   Actor 1       │  │    Actor 2      │  │    Actor 3      │  │
+│   │ (User session)  │  │  (Chat room)    │  │  (Game match)   │  │
+│   └─────────────────┘  └─────────────────┘  └─────────────────┘  │
+└──────────────────────────────────────────────────────────────────┘</code></pre>
+<hr>
+<h2 id="key-concepts">Key Concepts</h2>
+<h3>Actors</h3>
+<p>An <strong>Actor</strong> is a long-lived process with:</p>
+<ul>
+<li><strong>State</strong>: In-memory data that persists across requests</li>
+<li><strong>Actions</strong>: RPC methods clients can call</li>
+<li><strong>Events</strong>: Realtime broadcast to connected clients</li>
+<li><strong>Lifecycle hooks</strong>: onWake, onSleep, onConnect, onDisconnect</li>
+</ul>
+<pre><code>// Example: A complete actor with all features
+export const demo = actor({
+  createState: (_c, input) =&gt; ({
+    count: 0,
+    lastMessage: "",
+  }),
+
+  onWake: (c) =&gt; {
+    c.log.info("Actor woke up!");
+  },
+
+  onSleep: (c) =&gt; {
+    c.log.info("Actor going to sleep...");
+  },
+
+  actions: {
+    increment: (c, amount: number = 1) =&gt; {
+      c.state.count += amount;
+      c.broadcast("countChanged", { count: c.state.count });
+      return c.state.count;
+    },
+  },
+
+  options: {
+    sleepTimeout: 5_000, // Sleep after 5 seconds of inactivity
+  },
+});</code></pre>
+<h3>Actor Identity</h3>
+<p>Each actor has:</p>
+<ul>
+<li><strong>Actor ID</strong>: A globally unique UUID (auto-generated)</li>
+<li><strong>Actor Key</strong> (optional): A human-readable name (must be DNS-compliant, kebab-case)</li>
+<li><strong>Namespace</strong>: Isolation unit (like a project/environment)</li>
+</ul>
+<h3>Crash Policies</h3>
+<p>When an actor crashes, Rivet can:</p>
+<ul>
+<li><strong>Sleep</strong>: Mark as sleeping (default for graceful exits)</li>
+<li><strong>Restart</strong>: Automatically restart with backoff</li>
+<li><strong>Destroy</strong>: Remove permanently</li>
+</ul>
+<h3>Gasoline (Durable Execution Engine)</h3>
+<p>Located in <code>/engine/packages/gasoline/</code>.</p>
+<p>Gasoline handles <strong>durable workflows</strong> - multi-step operations that can survive crashes:</p>
+<pre><code>#[workflow]
+pub async fn example_workflow(ctx: &amp;mut WorkflowCtx, input: &amp;Input) -&gt; Result&lt;()&gt; {
+    // Step 1: This result is persisted
+    let user = ctx.activity(CreateUserInput { ... }).await?;
+
+    // Step 2: If we crash here and restart, Step 1 won't re-execute
+    ctx.activity(SendWelcomeEmailInput { user_id: user.id }).await?;
+
+    // Step 3: Wait for external signal (can take days)
+    let verification = ctx.listen::&lt;VerificationSignal&gt;().await?;
+
+    // Step 4: Continue after signal received
+    ctx.activity(ActivateUserInput { user_id: user.id }).await?;
+
+    Ok(())
+}</code></pre>
+<p>Key Gasoline concepts:</p>
+<ul>
+<li><strong>Workflows</strong>: Durable multi-step operations</li>
+<li><strong>Activities</strong>: Single operations with automatic retry</li>
+<li><strong>Signals</strong>: Durable inter-workflow communication</li>
+<li><strong>Messages</strong>: Ephemeral status updates</li>
+</ul>
+<h3>Pegboard (Actor Orchestrator)</h3>
+<p>Located in <code>/engine/packages/pegboard/</code>.</p>
+<p>Manages the entire actor lifecycle:</p>
+<ol>
+<li>Actor creation and key reservation</li>
+<li>Allocation to runners</li>
+<li>State management</li>
+<li>Hibernation and wakeup</li>
+<li>Graceful shutdown and destruction</li>
+</ol>
+<h3>Guard (Gateway/Proxy)</h3>
+<p>Located in <code>/engine/packages/guard/</code>.</p>
+<p>Routes requests to the correct actor:</p>
+<ul>
+<li>HTTP requests via path: <code>/gateway/{actor_id}/...</code></li>
+<li>WebSocket connections with automatic hibernation</li>
+<li>Runner connections at <code>/runners/connect</code></li>
+</ul>
+<h3>Epoxy (Multi-Region KV Store)</h3>
+<p>Located in <code>/engine/packages/epoxy/</code>.</p>
+<p>Implements the <strong>EPaxos consensus protocol</strong> for:</p>
+<ul>
+<li>Globally unique actor key reservation</li>
+<li>Geo-distributed strong consistency</li>
+<li>Low WAN round-trips for common cases</li>
+</ul>
+<h3>UniversalDB (Storage Abstraction)</h3>
+<p>Located in <code>/engine/packages/universaldb/</code>.</p>
+<p>Abstraction layer supporting multiple backends:</p>
+<ul>
+<li>PostgreSQL (primary)</li>
+<li>RocksDB (embedded)</li>
+<li>FoundationDB (experimental)</li>
+</ul>
+<hr>
+<h2 id="rust-for-zigtypescript-developers">Rust for Zig/TypeScript Developers</h2>
+<h3>Coming from Zig</h3>
+<table>
+<thead>
+<tr>
+<th>Zig</th>
+<th>Rust</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>@import</code></td>
+<td><code>use</code></td>
+<td>Module system is different</td>
+</tr>
+<tr>
+<td><code>defer</code></td>
+<td><code>Drop</code> trait</td>
+<td>Automatic cleanup via RAII</td>
+</tr>
+<tr>
+<td><code>try</code></td>
+<td><code>?</code> operator</td>
+<td>Error propagation</td>
+</tr>
+<tr>
+<td><code>allocator</code> param</td>
+<td>Implicit</td>
+<td>Rust manages memory automatically</td>
+</tr>
+<tr>
+<td><code>comptime</code></td>
+<td>Generics + const fn</td>
+<td>Compile-time evaluation</td>
+</tr>
+<tr>
+<td><code>error union</code></td>
+<td><code>Result&lt;T, E&gt;</code></td>
+<td>Similar concept</td>
+</tr>
+<tr>
+<td><code>optional</code></td>
+<td><code>Option&lt;T&gt;</code></td>
+<td>Similar concept</td>
+</tr>
+<tr>
+<td>No runtime</td>
+<td>Small runtime</td>
+<td>Rust has a minimal runtime</td>
+</tr>
+<tr>
+<td>Manual memory</td>
+<td>Ownership system</td>
+<td>Borrow checker enforces safety</td>
+</tr>
+</tbody></table>
+<p><strong>Key differences:</strong></p>
+<ul>
+<li>Rust has no explicit allocators - memory is managed through ownership</li>
+<li>Rust has a borrow checker that prevents data races at compile time</li>
+<li>Rust uses traits instead of Zig's duck typing</li>
+</ul>
+<h3>Coming from TypeScript</h3>
+<table>
+<thead>
+<tr>
+<th>TypeScript</th>
+<th>Rust</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>interface</code></td>
+<td><code>trait</code></td>
+<td>Define shared behavior</td>
+</tr>
+<tr>
+<td><code>class</code></td>
+<td><code>struct</code> + <code>impl</code></td>
+<td>Data + methods separate</td>
+</tr>
+<tr>
+<td><code>async/await</code></td>
+<td><code>async/await</code></td>
+<td>Very similar!</td>
+</tr>
+<tr>
+<td><code>Promise&lt;T&gt;</code></td>
+<td><code>Future&lt;Output = T&gt;</code></td>
+<td>Same concept</td>
+</tr>
+<tr>
+<td><code>null</code>/<code>undefined</code></td>
+<td><code>Option&lt;T&gt;</code></td>
+<td>No null!</td>
+</tr>
+<tr>
+<td><code>throw</code></td>
+<td><code>Result&lt;T, E&gt;</code></td>
+<td>Errors are values</td>
+</tr>
+<tr>
+<td><code>any</code></td>
+<td>Generics</td>
+<td>Type-safe abstraction</td>
+</tr>
+<tr>
+<td>Garbage collected</td>
+<td>Owned</td>
+<td>No GC, deterministic cleanup</td>
+</tr>
+</tbody></table>
+<p><strong>Key differences:</strong></p>
+<ul>
+<li>No garbage collector - you must think about ownership</li>
+<li>Errors are values, not exceptions</li>
+<li>No null/undefined - use <code>Option&lt;T&gt;</code></li>
+<li>Compile-time type checking is much stricter</li>
+</ul>
+<h3>Essential Rust Concepts for This Codebase</h3>
+<h4>1. Result and Option</h4>
+<pre><code>// Functions that can fail return Result
+fn do_something() -&gt; Result&lt;i64&gt; {
+    // Use ? to propagate errors
+    let value = some_fallible_operation()?;
+    Ok(value)
+}
+
+// Optional values use Option
+fn find_user(id: &amp;str) -&gt; Option&lt;User&gt; {
+    // Returns None if not found, Some(user) if found
+}</code></pre>
+<h4>2. Async/Await</h4>
+<pre><code>// Async functions return Futures
+async fn fetch_data() -&gt; Result&lt;Data&gt; {
+    let response = client.get(url).await?;
+    let data = response.json().await?;
+    Ok(data)
+}</code></pre>
+<h4>3. Traits (like interfaces)</h4>
+<pre><code>// Define shared behavior
+trait Actor {
+    fn handle_message(&amp;mut self, msg: Message);
+}
+
+// Implement for a type
+impl Actor for ChatRoom {
+    fn handle_message(&amp;mut self, msg: Message) {
+        // ...
+    }
+}</code></pre>
+<h4>4. Error Handling in This Codebase</h4>
+<p>Rivet uses <code>anyhow</code> for error handling with custom error types:</p>
+<pre><code>use rivet_error::*;
+use serde::{Serialize, Deserialize};
+
+// Simple error without metadata
+#[derive(RivetError)]
+#[error("auth", "invalid_token", "The provided authentication token is invalid")]
+struct AuthInvalidToken;
+
+// Error with metadata
+#[derive(RivetError, Serialize, Deserialize)]
+#[error(
+    "api",
+    "rate_limited",
+    "Rate limit exceeded",
+    "Rate limit exceeded. Limit: {limit}, resets at: {reset_at}"
+)]
+struct ApiRateLimited {
+    limit: u32,
+    reset_at: i64,
+}
+
+// Use in code
+fn validate_token(token: &amp;str) -&gt; Result&lt;User&gt; {
+    if token.is_empty() {
+        return Err(AuthInvalidToken.build());
+    }
+    // ...
+}</code></pre>
+<h4>5. Ownership and Borrowing</h4>
+<pre><code>// Owned data - you control it
+let name = String::from("Rivet");
+
+// Borrowing - temporary access
+fn greet(name: &amp;str) {  // &amp;str = borrowed string slice
+    println!("Hello, {}", name);
+}
+
+// Mutable borrow
+fn increment(count: &amp;mut i32) {
+    *count += 1;
+}</code></pre>
+<hr>
+<h2 id="project-structure">Project Structure</h2>
+<pre><code>/home/user/rivet/
+├── engine/                      # Rust orchestration engine
+│   ├── packages/                # All Rust packages
+│   │   ├── engine/              # Main binary entry point
+│   │   ├── pegboard/            # Actor lifecycle management
+│   │   ├── gasoline/            # Durable execution engine
+│   │   ├── guard/               # Request routing proxy
+│   │   ├── epoxy/               # Multi-region KV (EPaxos)
+│   │   ├── universaldb/         # Storage abstraction
+│   │   ├── universalpubsub/     # Pub/sub messaging
+│   │   ├── api-public/          # REST API endpoints
+│   │   ├── error/               # Custom error system
+│   │   ├── config/              # Configuration management
+│   │   └── ...                  # Many more packages
+│   ├── docker/                  # Docker development environments
+│   │   ├── dev/                 # Single-node development
+│   │   ├── dev-multinode/       # Multi-node single region
+│   │   └── dev-multidc/         # Multi-datacenter setup
+│   ├── sdks/                    # Protocol definitions
+│   │   └── schemas/             # BARE protocol schemas
+│   └── tests/                   # Integration tests
+│
+├── rivetkit-typescript/         # TypeScript client library
+│   └── packages/
+│       ├── rivetkit/            # Core actor library
+│       ├── react/               # React hooks
+│       └── next-js/             # Next.js integration
+│
+├── rivetkit-rust/               # Rust client (experimental)
+├── rivetkit-python/             # Python client (experimental)
+├── rivetkit-swift/              # Swift client
+│
+├── frontend/                    # Dashboard UI
+├── website/                     # Documentation site
+├── examples/                    # Example applications
+├── docs/                        # Internal documentation
+│
+├── Cargo.toml                   # Workspace configuration
+├── CLAUDE.md                    # Development instructions
+└── README.md                    # Project overview</code></pre>
+<hr>
+<h2 id="core-engine-packages">Core Engine Packages</h2>
+<h3>Entry Point: <code>engine/packages/engine/</code></h3>
+<p>The main binary. Parses CLI arguments and starts services.</p>
+<pre><code>// engine/packages/engine/src/main.rs
+#[derive(Parser)]
+#[command(name = "Rivet", version, about)]
+struct Cli {
+    #[command(subcommand)]
+    command: SubCommand,
+
+    #[clap(long, global = true)]
+    config: Vec&lt;PathBuf&gt;,
+}
+
+fn main() -&gt; Result&lt;()&gt; {
+    rivet_runtime::run(main_inner()).transpose()?;
+    Ok(())
+}</code></pre>
+<h3>Pegboard: <code>engine/packages/pegboard/</code></h3>
+<p>Actor orchestration. The <code>pegboard_actor</code> workflow manages the entire actor lifecycle:</p>
+<pre><code>#[workflow]
+pub async fn pegboard_actor(ctx: &amp;mut WorkflowCtx, input: &amp;Input) -&gt; Result&lt;()&gt; {
+    // 1. Validate input
+    let validation_res = ctx.activity(ValidateInput { ... }).await?;
+
+    // 2. Initialize state in database
+    ctx.activity(InitStateAndUdbInput { ... }).await?;
+
+    // 3. Reserve actor key (if provided)
+    if let Some(key) = &amp;input.key {
+        match keys::reserve_key(ctx, ...).await? {
+            ReserveKeyOutput::Success =&gt; {}
+            ReserveKeyOutput::KeyExists { .. } =&gt; {
+                // Handle duplicate key
+                return Ok(());
+            }
+        }
+    }
+
+    // 4. Main lifecycle loop
+    let lifecycle_res = ctx.loope(lifecycle_state, |ctx, state| {
+        // Handle signals: Wake, Sleep, Destroy, Events...
+    }).await?;
+
+    // 5. Cleanup
+    ctx.workflow(destroy::Input { ... }).output().await?;
+
+    Ok(())
+}</code></pre>
+<h3>Gasoline: <code>engine/packages/gasoline/</code></h3>
+<p>The durable execution engine. Key concepts:</p>
+<ul>
+<li><strong>Workflows</strong> persist their execution state</li>
+<li><strong>Activities</strong> are retryable units of work</li>
+<li><strong>Signals</strong> enable inter-workflow communication</li>
+<li><strong>Replay</strong> allows resuming from any point</li>
+</ul>
+<h3>Guard: <code>engine/packages/guard/</code></h3>
+<p>Request routing:</p>
+<ul>
+<li><code>/gateway/{actor_id}/...</code> → Actor requests</li>
+<li><code>/runners/connect</code> → Runner WebSocket connections</li>
+<li><code>X-Rivet-Target: api-public</code> → API requests</li>
+</ul>
+<h3>Epoxy: <code>engine/packages/epoxy/</code></h3>
+<p>Implements EPaxos for geo-distributed consensus:</p>
+<ul>
+<li>Strongly consistent writes</li>
+<li>Optimized for low-contention workloads</li>
+<li>Used for actor key reservation</li>
+</ul>
+<h3>UniversalDB: <code>engine/packages/universaldb/</code></h3>
+<p>Storage abstraction with operations:</p>
+<ul>
+<li><code>Get</code>: Retrieve values</li>
+<li><code>Put</code>: Insert/update</li>
+<li><code>List</code>: Range queries</li>
+<li><code>Delete</code>: Remove values</li>
+<li><code>Drop</code>: Clear actor state</li>
+</ul>
+<hr>
+<h2 id="development-setup">Development Setup</h2>
+<h3>Prerequisites</h3>
+<ul>
+<li>Rust (latest stable)</li>
+<li>Docker and Docker Compose</li>
+<li>pnpm (for TypeScript parts)</li>
+<li>Git</li>
+</ul>
+<h3>Quick Start</h3>
+<pre><code># Clone the repository
+git clone https://github.com/rivet-dev/rivet.git
+cd rivet
+
+# Start development environment
+cd engine/docker/dev
+docker-compose up -d
+
+# Build the engine
+cargo build
+
+# Run tests
+cargo test</code></pre>
+<h3>Docker Services</h3>
+<p>The development environment includes:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Port</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>rivet-engine</td>
+<td>6420</td>
+<td>Main Rivet API</td>
+</tr>
+<tr>
+<td>postgres</td>
+<td>5432</td>
+<td>Primary database</td>
+</tr>
+<tr>
+<td>clickhouse</td>
+<td>9300-9301</td>
+<td>Analytics database</td>
+</tr>
+<tr>
+<td>prometheus</td>
+<td>9090</td>
+<td>Metrics collection</td>
+</tr>
+<tr>
+<td>grafana</td>
+<td>3100</td>
+<td>Dashboards</td>
+</tr>
+<tr>
+<td>otel-collector</td>
+<td>4317</td>
+<td>Distributed tracing</td>
+</tr>
+<tr>
+<td>vector</td>
+<td>-</td>
+<td>Log aggregation</td>
+</tr>
+</tbody></table>
+<h3>Configuration</h3>
+<p>Configuration can be provided via:</p>
+<ul>
+<li>JSON/JSONC/YAML files</li>
+<li>Environment variables with <code>RIVET_</code> prefix</li>
+</ul>
+<p>Example config location: <code>engine/docker/dev/rivet-engine/config.jsonc</code></p>
+<hr>
+<h2 id="building-and-testing">Building and Testing</h2>
+<h3>Build Commands</h3>
+<pre><code># Build all packages
+cargo build
+
+# Build specific package
+cargo build -p pegboard
+
+# Build with release optimizations
+cargo build --release</code></pre>
+<h3>Test Commands</h3>
+<pre><code># Run all tests
+cargo test
+
+# Run tests for specific package
+cargo test -p pegboard
+
+# Run specific test
+cargo test test_actor_lifecycle
+
+# Run with output displayed
+cargo test -- --nocapture</code></pre>
+<h3>Testing Best Practice</h3>
+<p>When running tests, pipe output to a file then grep:</p>
+<pre><code># Run tests and save output
+cargo test -p pegboard 2&gt;&amp;1 | tee /tmp/test-output.log
+
+# Search for specific logs
+grep "actor_id" /tmp/test-output.log
+grep "ERROR" /tmp/test-output.log</code></pre>
+<h3>Linting</h3>
+<pre><code># Check for linting issues
+cargo clippy -- -W warnings
+
+# DO NOT run cargo fmt automatically
+# Formatting is handled by pre-commit hooks</code></pre>
+<hr>
+<h2 id="code-style-and-conventions">Code Style and Conventions</h2>
+<h3>Formatting</h3>
+<ul>
+<li><strong>Hard tabs</strong> for Rust code (see <code>rustfmt.toml</code>)</li>
+<li>Don't run <code>cargo fmt</code> manually - pre-commit hooks handle this</li>
+</ul>
+<h3>Imports</h3>
+<p>Always add imports at the top of the file, not inline:</p>
+<pre><code>// Good
+use std::collections::HashMap;
+use anyhow::Result;
+
+fn my_function() -&gt; Result&lt;()&gt; {
+    let map = HashMap::new();
+    // ...
+}
+
+// Bad
+fn my_function() -&gt; Result&lt;()&gt; {
+    use std::collections::HashMap;  // Don't do this!
+    let map = HashMap::new();
+    // ...
+}</code></pre>
+<h3>Error Handling</h3>
+<pre><code>// Import anyhow types individually, not with glob
+use anyhow::{Context, Result};  // Good
+use anyhow::*;                   // Bad
+
+// Always return anyhow::Result from fallible functions
+fn do_something() -&gt; Result&lt;i64&gt; {
+    // ...
+}</code></pre>
+<h3>Logging</h3>
+<p>Use tracing with structured logging:</p>
+<pre><code>// Good - structured parameters
+tracing::info!(?actor_id, state = %current_state, "actor started");
+
+// Bad - formatted string
+tracing::info!("actor {} started with state {}", actor_id, current_state);</code></pre>
+<p>Log messages should be lowercase (except for code symbols):</p>
+<pre><code>// Good
+tracing::info!("inserted UserRow");
+tracing::info!("actor sleeping");
+
+// Bad
+tracing::info!("Inserted UserRow");
+tracing::info!("Actor Sleeping");</code></pre>
+<h3>Dependencies</h3>
+<p>Check for workspace dependencies before adding new ones:</p>
+<pre><code># In your package's Cargo.toml
+[dependencies]
+anyhow.workspace = true           # Use workspace dependency
+serde = { workspace = true }      # Alternative syntax
+tokio.workspace = true
+
+# If not in workspace, add to root Cargo.toml first</code></pre>
+<h3>Naming Conventions</h3>
+<ul>
+<li><strong>IDs</strong>: Use UUID v4</li>
+<li><strong>Names</strong>: Machine-readable, DNS-compliant, kebab-case</li>
+<li><strong>Timestamps</strong>: i64 epoch milliseconds, named <code>*_at</code> with past tense (<code>created_at</code>, <code>destroyed_at</code>)</li>
+</ul>
+<h3>Comments</h3>
+<p>Write complete sentences, avoid fragments with dashes:</p>
+<pre><code>// Good
+// Spawn the engine if configured.
+
+// Bad
+// Spawn engine (if configured) - regardless of start kind</code></pre>
+<hr>
+<h2 id="patterns-and-best-practices">Patterns and Best Practices</h2>
+<h3>Creating Custom Errors</h3>
+<pre><code>use rivet_error::*;
+use serde::{Serialize, Deserialize};
+
+// Unit error (no metadata)
+#[derive(RivetError)]
+#[error("actor", "not_found", "Actor not found")]
+struct ActorNotFound;
+
+// Error with metadata and formatted message
+#[derive(RivetError, Serialize, Deserialize)]
+#[error(
+    "actor",
+    "key_exists",
+    "Actor key already exists",
+    "Actor key '{key}' is already used by actor {existing_id}"
+)]
+struct ActorKeyExists {
+    key: String,
+    existing_id: String,
+}
+
+// Usage
+fn find_actor(id: &amp;str) -&gt; Result&lt;Actor&gt; {
+    match lookup(id) {
+        Some(actor) =&gt; Ok(actor),
+        None =&gt; Err(ActorNotFound.build()),
+    }
+}</code></pre>
+<h3>Working with Gasoline Workflows</h3>
+<pre><code>use gas::prelude::*;
+
+#[derive(Serialize, Deserialize)]
+pub struct MyWorkflowInput {
+    pub user_id: Id,
+}
+
+#[workflow]
+pub async fn my_workflow(ctx: &amp;mut WorkflowCtx, input: &amp;MyWorkflowInput) -&gt; Result&lt;()&gt; {
+    // Activities are retryable
+    let user = ctx.activity(FetchUserInput {
+        user_id: input.user_id
+    }).await?;
+
+    // Signals allow waiting for external events
+    let approval = ctx.listen::&lt;ApprovalSignal&gt;().await?;
+
+    // Sub-workflows for complex operations
+    ctx.workflow(ChildWorkflowInput { ... })
+        .output()
+        .await?;
+
+    // Messages for realtime updates (fire-and-forget)
+    ctx.msg(ProgressUpdate { percent: 100 })
+        .tag("user_id", input.user_id)
+        .send()
+        .await?;
+
+    Ok(())
+}</code></pre>
+<h3>Activities Best Practices</h3>
+<p>Activities should be idempotent - safe to retry:</p>
+<pre><code>// Bad - not safe to retry
+#[activity(InsertUser)]
+async fn insert_user(ctx: &amp;ActivityCtx, input: &amp;InsertUserInput) -&gt; Result&lt;()&gt; {
+    // First insert
+    db.insert_user(&amp;input.user).await?;
+
+    // If this fails and retries, user will be inserted twice!
+    db.insert_user_settings(&amp;input.settings).await?;
+
+    Ok(())
+}
+
+// Good - use transactions or separate activities
+#[activity(InsertUser)]
+async fn insert_user(ctx: &amp;ActivityCtx, input: &amp;InsertUserInput) -&gt; Result&lt;()&gt; {
+    // Use a transaction
+    let tx = db.begin().await?;
+    tx.insert_user(&amp;input.user).await?;
+    tx.insert_user_settings(&amp;input.settings).await?;
+    tx.commit().await?;
+
+    Ok(())
+}
+
+// Or split into separate activities</code></pre>
+<h3>HTTP Client Usage</h3>
+<p>Never create reqwest clients from scratch:</p>
+<pre><code>// Good - use the pool
+let client = rivet_pools::reqwest::client().await?;
+let response = client.get(url).send().await?;
+
+// Bad - creates new client each time
+let client = reqwest::Client::new();</code></pre>
+<hr>
+<h2 id="contributing-workflow">Contributing Workflow</h2>
+<h3>Git Practices</h3>
+<pre><code># Create a feature branch
+git checkout -b feature/my-feature
+
+# Use Graphite CLI for commits (conventional commits)
+gt c -m "feat(pegboard): add actor hibernation support"
+gt c -m "fix(guard): handle websocket reconnection"
+gt c -m "chore(deps): update tokio to 1.44"
+
+# Never push to main directly
+# Never use destructive git commands without explicit permission</code></pre>
+<h3>Commit Message Format</h3>
+<pre><code>&lt;type&gt;(&lt;scope&gt;): &lt;description&gt;
+
+Types: feat, fix, chore, docs, refactor, test, perf
+Scope: package name (pegboard, gasoline, guard, etc.)</code></pre>
+<h3>Pull Request Process</h3>
+<ol>
+<li>Create a feature branch</li>
+<li>Make changes with clear commits</li>
+<li>Run tests: <code>cargo test</code></li>
+<li>Check linting: <code>cargo clippy -- -W warnings</code></li>
+<li>Create PR with summary and test plan</li>
+</ol>
+<h3>Avoiding Over-Engineering</h3>
+<ul>
+<li>Only make changes that are directly requested</li>
+<li>Don't add features beyond what was asked</li>
+<li>Don't refactor surrounding code unless necessary</li>
+<li>Prefer simple solutions over abstractions</li>
+<li>Three similar lines of code is better than a premature abstraction</li>
+</ul>
+<hr>
+<h2 id="key-file-locations">Key File Locations</h2>
+<h3>Core Implementation</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>engine/packages/engine/src/main.rs</code></td>
+<td>Entry point</td>
+</tr>
+<tr>
+<td><code>engine/packages/pegboard/src/workflows/actor/mod.rs</code></td>
+<td>Actor workflow</td>
+</tr>
+<tr>
+<td><code>engine/packages/gasoline/src/lib.rs</code></td>
+<td>Durable execution core</td>
+</tr>
+<tr>
+<td><code>engine/packages/guard/src/lib.rs</code></td>
+<td>Request routing</td>
+</tr>
+<tr>
+<td><code>engine/packages/api-public/src/router.rs</code></td>
+<td>API routes</td>
+</tr>
+<tr>
+<td><code>engine/packages/error/src/lib.rs</code></td>
+<td>Error system</td>
+</tr>
+</tbody></table>
+<h3>Configuration</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>engine/packages/config/src/lib.rs</code></td>
+<td>Config loading</td>
+</tr>
+<tr>
+<td><code>engine/docker/dev/rivet-engine/config.jsonc</code></td>
+<td>Dev config</td>
+</tr>
+<tr>
+<td><code>Cargo.toml</code></td>
+<td>Workspace dependencies</td>
+</tr>
+<tr>
+<td><code>rustfmt.toml</code></td>
+<td>Formatting rules</td>
+</tr>
+</tbody></table>
+<h3>Documentation</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CLAUDE.md</code></td>
+<td>Development instructions</td>
+</tr>
+<tr>
+<td><code>docs/engine/TERMINOLOGY.md</code></td>
+<td>Key terms</td>
+</tr>
+<tr>
+<td><code>docs/engine/GASOLINE/OVERVIEW.md</code></td>
+<td>Workflow system</td>
+</tr>
+<tr>
+<td><code>docs/engine/ACTOR_LIFECYCLE.md</code></td>
+<td>Actor lifecycle</td>
+</tr>
+<tr>
+<td><code>docs/engine/GUARD.md</code></td>
+<td>Request routing</td>
+</tr>
+</tbody></table>
+<h3>Protocol Definitions</h3>
+<table>
+<thead>
+<tr>
+<th>Directory</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>engine/sdks/schemas/runner-protocol/</code></td>
+<td>Runner ↔ Engine protocol</td>
+</tr>
+<tr>
+<td><code>engine/sdks/schemas/epoxy-protocol/</code></td>
+<td>Epoxy consensus protocol</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="common-tasks">Common Tasks</h2>
+<h3>Adding a New Package</h3>
+<ol>
+<li><p>Create the package directory:</p>
+<pre><code>mkdir -p engine/packages/my-package/src</code></pre>
+</li>
+<li><p>Create <code>Cargo.toml</code>:</p>
+<pre><code>[package]
+name = "rivet-my-package"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true</code></pre>
+</li>
+<li><p>Add to workspace in root <code>Cargo.toml</code>:</p>
+<pre><code>[workspace]
+members = [
+    # ...
+    "engine/packages/my-package",
+]</code></pre>
+</li>
+<li><p>Add workspace dependency reference:</p>
+<pre><code>[workspace.dependencies]
+rivet-my-package = { path = "engine/packages/my-package" }</code></pre>
+</li>
+</ol>
+<h3>Adding a New Error</h3>
+<pre><code>// In your package
+use rivet_error::*;
+
+#[derive(RivetError)]
+#[error("my_package", "something_failed", "Something went wrong")]
+struct SomethingFailed;</code></pre>
+<h3>Creating a New Workflow</h3>
+<pre><code>use gas::prelude::*;
+
+#[derive(Serialize, Deserialize)]
+pub struct Input {
+    pub id: Id,
+}
+
+#[workflow]
+pub async fn my_workflow(ctx: &amp;mut WorkflowCtx, input: &amp;Input) -&gt; Result&lt;()&gt; {
+    // Your workflow logic here
+    Ok(())
+}
+
+// Don't forget to register in your module's workflow registry</code></pre>
+<h3>Adding an API Endpoint</h3>
+<ol>
+<li>Add route in <code>engine/packages/api-public/src/router.rs</code></li>
+<li>Create handler in appropriate module</li>
+<li>Add types in <code>engine/packages/api-types/</code></li>
+</ol>
+<hr>
+<h2 id="debugging-and-troubleshooting">Debugging and Troubleshooting</h2>
+<h3>Viewing Logs</h3>
+<pre><code># Follow engine logs
+docker-compose logs -f rivet-engine
+
+# View specific service
+docker-compose logs -f postgres</code></pre>
+<h3>Tracing</h3>
+<p>Enable tracing with environment variables:</p>
+<pre><code>RUST_LOG=debug
+RIVET_OTEL_ENABLED=1
+RIVET_OTEL_SAMPLER_RATIO=1</code></pre>
+<p>View traces in Grafana at <code>http://localhost:3100</code>.</p>
+<h3>Database Inspection</h3>
+<pre><code># Connect to PostgreSQL
+docker-compose exec postgres psql -U postgres
+
+# Connect to ClickHouse
+docker-compose exec clickhouse clickhouse-client --user default --password default</code></pre>
+<h3>Common Issues</h3>
+<p><strong>Build fails with missing dependency:</strong>
+Check if it's in workspace dependencies in root <code>Cargo.toml</code>.</p>
+<p><strong>Tests timeout:</strong>
+Increase timeout or check if Docker services are running.</p>
+<p><strong>Actor not found:</strong>
+Check if the actor workflow completed successfully and key was reserved.</p>
+<p><strong>Workflow stuck:</strong>
+Check the workflow history in the database for the last completed step.</p>
+<hr>
+<h2 id="technology-stack">Technology Stack Reference</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Runtime</strong></td>
+<td>Tokio (async Rust)</td>
+</tr>
+<tr>
+<td><strong>Web Framework</strong></td>
+<td>Axum</td>
+</tr>
+<tr>
+<td><strong>Serialization</strong></td>
+<td>Serde, BARE protocol</td>
+</tr>
+<tr>
+<td><strong>Database (State)</strong></td>
+<td>PostgreSQL, RocksDB</td>
+</tr>
+<tr>
+<td><strong>Database (Analytics)</strong></td>
+<td>ClickHouse</td>
+</tr>
+<tr>
+<td><strong>Messaging</strong></td>
+<td>NATS</td>
+</tr>
+<tr>
+<td><strong>Tracing</strong></td>
+<td>OpenTelemetry</td>
+</tr>
+<tr>
+<td><strong>Metrics</strong></td>
+<td>Prometheus</td>
+</tr>
+<tr>
+<td><strong>Error Tracking</strong></td>
+<td>Sentry</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="next-steps">Next Steps</h2>
+<ol>
+<li><strong>Explore the codebase</strong>: Start with <code>engine/packages/engine/src/main.rs</code></li>
+<li><strong>Run the examples</strong>: Check <code>/examples/</code> directory</li>
+<li><strong>Read internal docs</strong>: Browse <code>/docs/engine/</code></li>
+<li><strong>Join Discord</strong>: <a href="https://rivet.dev/discord">https://rivet.dev/discord</a></li>
+<li><strong>Pick an issue</strong>: <a href="https://github.com/rivet-dev/rivet/issues">https://github.com/rivet-dev/rivet/issues</a></li>
+</ol>
+<p>Welcome to the Rivet community! If you have questions, don't hesitate to ask in Discord or GitHub Discussions.</p>
+<hr>
+<p><em>This guide was generated to help new contributors understand the Rivet codebase. Last updated: January 2026.</em></p>
+</body>
+</html>
